@@ -521,6 +521,12 @@ export const adminService = {
     );
     return updated;
   },
+  async deleteMember(memberId: number) {
+    await apiDelete<boolean>(`/api/admin/members/${memberId}`);
+    profileCache.users = profileCache.users.filter(
+      (user) => !(user.role === 'member' && user.id === memberId),
+    );
+  },
   async payments() {
     const items = await apiGet<Membership[]>('/api/admin/payments');
     profileCache.memberships = clone(items);

@@ -24,6 +24,12 @@ export const AdminMembersPage = () => {
   // Toggle status confirm modal
   const [toggleTarget, setToggleTarget] = useState<User | null>(null);
 
+  // Delete confirm modal
+  const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleteFeedback, setDeleteFeedback] = useState('');
+  const [deleteSaving, setDeleteSaving] = useState(false);
+
   usePageTitle('Daftar Member');
 
   const loadMembers = async () => {
@@ -96,6 +102,31 @@ export const AdminMembersPage = () => {
       setMembers((current) => current.map((m) => (m.id === updated.id ? updated : m)));
     } catch {}
     setToggleTarget(null);
+  };
+
+  const openDelete = (member: User) => {
+    setDeleteTarget(member);
+    setDeleteConfirmText('');
+    setDeleteFeedback('');
+  };
+
+  const canConfirmDelete = deleteTarget
+    ? deleteConfirmText.trim().toLowerCase() === deleteTarget.nama.trim().toLowerCase()
+    : false;
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteTarget || !canConfirmDelete) return;
+    setDeleteSaving(true);
+    setDeleteFeedback('');
+    try {
+      await adminService.deleteMember(deleteTarget.id);
+      setMembers((current) => current.filter((m) => m.id !== deleteTarget.id));
+      setDeleteTarget(null);
+    } catch (error) {
+      setDeleteFeedback(error instanceof Error ? error.message : 'Gagal menghapus member.');
+    } finally {
+      setDeleteSaving(false);
+    }
   };
 
   return (
@@ -244,6 +275,16 @@ export const AdminMembersPage = () => {
                           >
                             {member.account_status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan'}
                           </button>
+                          <button
+                            type="button"
+                            className="button-filter danger"
+                            style={{ color: 'var(--color-danger, #ef4444)' }}
+                            onClick={() => openDelete(member)}
+                            disabled={membership?.status === 'aktif'}
+                            title={membership?.status === 'aktif' ? 'Member aktif tidak dapat dihapus' : 'Hapus member'}
+                          >
+                            Hapus
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -338,6 +379,43 @@ export const AdminMembersPage = () => {
                 {toggleTarget.account_status === 'aktif' ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan'}
               </button>
               <button type="button" className="button-filter" onClick={() => setToggleTarget(null)}>Batal</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {/* ── Konfirmasi Hapus Member ─────────────────────────────── */}
+      {deleteTarget ? (
+        <div className="proof-modal-overlay" onClick={() => setDeleteTarget(null)}>
+          <div className="proof-modal-card success-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="success-modal-badge blocked-modal-badge">Hapus Member</div>
+            <h3>Hapus permanen {deleteTarget.nama}?</h3>
+            <p>
+              Seluruh data member ini — akun, riwayat membership, kehadiran, dan pesan — akan
+              <strong> dihapus permanen</strong> dan tidak dapat dikembalikan.
+            </p>
+            <label style={{ display: 'block', margin: '0.75rem 0' }}>
+              <span>Ketik nama member untuk konfirmasi</span>
+              <input
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                placeholder={deleteTarget.nama}
+                style={{ width: '100%', marginTop: '0.35rem' }}
+              />
+            </label>
+            {deleteFeedback ? (
+              <p className="form-error">{deleteFeedback}</p>
+            ) : null}
+            <div className="inline-actions success-modal-actions">
+              <button
+                type="button"
+                className="button-primary"
+                style={{ background: 'var(--color-danger, #ef4444)' }}
+                onClick={handleDeleteConfirm}
+                disabled={!canConfirmDelete || deleteSaving}
+              >
+                {deleteSaving ? 'Menghapus...' : 'Ya, Hapus Permanen'}
+              </button>
+              <button type="button" className="button-filter" onClick={() => setDeleteTarget(null)}>Batal</button>
             </div>
           </div>
         </div>

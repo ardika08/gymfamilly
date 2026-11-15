@@ -52,6 +52,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/admin/members', [AdminController::class, 'members']);
         Route::put('/admin/members/{member}', [AdminController::class, 'updateMember']);
         Route::patch('/admin/members/{member}/toggle-status', [AdminController::class, 'toggleMemberStatus']);
+        Route::delete('/admin/members/{member}', [AdminController::class, 'deleteMember']);
         Route::get('/admin/payments', [AdminController::class, 'payments']);
         Route::post('/admin/membership/verify', [AdminController::class, 'verifyPayment']);
         Route::get('/admin/expiring-members', [AdminController::class, 'expiringMembers']);

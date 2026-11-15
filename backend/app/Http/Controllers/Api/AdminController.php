@@ -14,6 +14,7 @@ use App\Services\StarsenderService;
 use App\Services\WhatsAppTemplateService;
 use App\Support\ApiResponse;
 use App\Support\GymPayload;
+use App\Console\Commands\CleanupInactiveMembers;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -99,6 +100,31 @@ class AdminController extends Controller
         ]);
 
         return ApiResponse::success(GymPayload::user($member), 'Status akun member berhasil diperbarui.');
+    }
+
+    /**
+     * Hapus permanen member (beserta seluruh data terkait via cascade).
+     * Ditolak untuk: akun demo, akun non-member, dan member yang masih
+     * memiliki membership aktif.
+     */
+    public function deleteMember(User $member)
+    {
+        if ($member->role !== 'member') {
+            return ApiResponse::error('Hanya akun member yang dapat dihapus.', 422);
+        }
+
+        if ($member->email === CleanupInactiveMembers::DEMO_EMAIL) {
+            return ApiResponse::error('Member demo tidak dapat dihapus.', 422);
+        }
+
+        $hasActive = $member->memberships()->where('status', 'aktif')->exists();
+        if ($hasActive) {
+            return ApiResponse::error('Member masih memiliki membership aktif. Tidak dapat dihapus.', 422);
+        }
+
+        $member->delete();
+
+        return ApiResponse::success(true, 'Member berhasil dihapus.');
     }
 
     public function payments(Request $request)
