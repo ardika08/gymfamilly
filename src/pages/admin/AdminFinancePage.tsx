@@ -143,7 +143,11 @@ export const AdminFinancePage = () => {
       payments.map((payment) => {
         const member = members.find((item) => item.id === payment.user_id) ?? null;
         const pkg = packages.find((item) => item.id === payment.package_id) ?? null;
-        const amount = pkg?.harga_promo ?? pkg?.harga_normal ?? 0;
+        // Nominal yang benar-benar dibayar = harga paket dikurangi diskon voucher,
+        // dengan floor Rp 1.000 agar konsisten dengan aturan backend
+        // (DuitkuController::expectedAmountFor, AdminController::verifyPayment).
+        const hargaPaket = pkg?.harga_promo ?? pkg?.harga_normal ?? 0;
+        const amount = Math.max(1000, hargaPaket - (payment.voucher_diskon ?? 0));
         const financeDate = getFinanceDate(payment);
 
         return {
