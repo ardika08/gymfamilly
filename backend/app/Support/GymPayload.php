@@ -50,6 +50,13 @@ class GymPayload
             'voucher_id'     => $membership->voucher_id,
             'voucher_diskon' => $membership->voucher_diskon,
             'payment_url'    => $membership->payment_url,
+            // Kapan uang benar-benar diterima. Dipakai laporan keuangan untuk
+            // membedakan 'kedaluwarsa' yang sudah dibayar (aktif lalu lewat
+            // masa aktif) dari 'kedaluwarsa' karena tagihan tidak pernah
+            // dibayar (ExpirePendingDuitku). Tanpa ini, pemasukan paket harian
+            // hilang dari laporan begitu masa aktifnya habis.
+            'paid_at'        => optional($membership->paid_at)->toISOString(),
+            'verified_at'    => optional($membership->verified_at)->toISOString(),
         ];
     }
 

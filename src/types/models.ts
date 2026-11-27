@@ -43,6 +43,9 @@ export interface Membership {
   payment_url?: string | null;
   voucher_id?: number | null;
   voucher_diskon?: number;
+  /** Kapan pembayaran benar-benar diterima. Null = belum/tidak pernah dibayar. */
+  paid_at?: string | null;
+  verified_at?: string | null;
 }
 
 export interface PaymentMethodSetting {

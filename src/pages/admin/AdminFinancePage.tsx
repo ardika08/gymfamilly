@@ -179,12 +179,21 @@ export const AdminFinancePage = () => {
   );
 
   const financeSummary = useMemo(() => {
-    const approved = filteredPayments.filter((payment) => payment.status === 'aktif');
+    // Pemasukan = uang yang benar-benar diterima, BUKAN status membership saat
+    // ini. Status 'aktif' berubah otomatis jadi 'kedaluwarsa' begitu
+    // tanggal_berakhir lewat (MembershipService::currentForUser), sehingga
+    // transaksi yang sudah dibayar ikut hilang dari laporan. Ini paling parah
+    // pada paket Harian yang masa aktifnya habis di hari yang sama.
+    //
+    // Pembeda yang benar adalah paid_at:
+    //   - terisi  -> pelanggan sudah membayar (termasuk yang kini kedaluwarsa)
+    //   - null    -> tagihan tidak pernah dibayar (ExpirePendingDuitku)
+    const paid = filteredPayments.filter((payment) => Boolean(payment.paid_at));
     const pending = filteredPayments.filter(
       (payment) => payment.status === 'menunggu_pembayaran',
     );
 
-    const totalRevenue = approved.reduce((total, payment) => total + payment.amount, 0);
+    const totalRevenue = paid.reduce((total, payment) => total + payment.amount, 0);
     const estimatedRevenue = filteredPayments.reduce(
       (total, payment) => total + payment.amount,
       0,
@@ -199,7 +208,7 @@ export const AdminFinancePage = () => {
       estimatedRevenue,
       totalExpense,
       profitLoss: totalRevenue - totalExpense,
-      approvedCount: approved.length,
+      paidCount: paid.length,
       pendingCount: pending.length,
     };
   }, [filteredExpenses, filteredPayments]);
@@ -215,7 +224,7 @@ export const AdminFinancePage = () => {
     return rollingDays.map((date) => {
       const dateKey = formatInputDate(date);
       const total = enrichedPayments
-        .filter((payment) => payment.status === 'aktif' && payment.financeDate)
+        .filter((payment) => Boolean(payment.paid_at) && payment.financeDate)
         .filter(
           (payment) => formatInputDate(new Date(payment.financeDate!)) === dateKey,
         )
@@ -239,7 +248,7 @@ export const AdminFinancePage = () => {
   const selectedMember = members.find((member) => member.id === selectedMemberId) ?? null;
 
   const memberSummary = useMemo(() => {
-    const activePayments = memberTransactions.filter((payment) => payment.status === 'aktif');
+    const activePayments = memberTransactions.filter((payment) => Boolean(payment.paid_at));
     const total = activePayments.reduce((sum, payment) => sum + payment.amount, 0);
     return { total, active: activePayments.length, count: memberTransactions.length };
   }, [memberTransactions]);
@@ -763,11 +772,13 @@ export const AdminFinancePage = () => {
                       <div className="finance-table-amount">
                         <strong>{currency.format(payment.amount)}</strong>
                         <small>
-                          {payment.status === 'aktif'
-                            ? 'Pembayaran berhasil'
+                          {payment.paid_at
+                            ? payment.status === 'aktif'
+                              ? 'Pembayaran berhasil'
+                              : 'Sudah dibayar — masa aktif berakhir'
                             : payment.status === 'menunggu_pembayaran'
                               ? 'Nilai tagihan — belum dibayar'
-                              : 'Transaksi tidak aktif'}
+                              : 'Tidak pernah dibayar'}
                         </small>
                       </div>
                     </td>
