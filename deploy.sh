@@ -23,7 +23,7 @@ for arg in "$@"; do
     --no-migrate) DO_MIGRATE=0 ;;
     --pull-only)  DO_PULL_ONLY=1 ;;
     -h|--help)
-      sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '3,9p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *) echo "Argumen tidak dikenal: $arg" >&2; exit 1 ;;
