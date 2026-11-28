@@ -11,6 +11,7 @@ import type {
   User,
 } from '../../types/models';
 import { formatDisplayDate, formatDisplayDayMonth, formatInputDate } from '../../utils/date';
+import { isPaidTransaction, isExpiredButPaid } from './financeRevenue';
 
 const currency = new Intl.NumberFormat('id-ID', {
   style: 'currency',
@@ -185,10 +186,10 @@ export const AdminFinancePage = () => {
     // transaksi yang sudah dibayar ikut hilang dari laporan. Ini paling parah
     // pada paket Harian yang masa aktifnya habis di hari yang sama.
     //
-    // Pembeda yang benar adalah paid_at:
-    //   - terisi  -> pelanggan sudah membayar (termasuk yang kini kedaluwarsa)
-    //   - null    -> tagihan tidak pernah dibayar (ExpirePendingDuitku)
-    const paid = filteredPayments.filter((payment) => Boolean(payment.paid_at));
+    // Aturan lengkapnya ada di isPaidTransaction() (financeRevenue.ts):
+    // paid_at (Duitku) ATAU verified_at (transfer manual yang dicek admin).
+    // Memakai paid_at saja membuat semua transaksi transfer manual hilang.
+    const paid = filteredPayments.filter(isPaidTransaction);
     const pending = filteredPayments.filter(
       (payment) => payment.status === 'menunggu_pembayaran',
     );
@@ -224,7 +225,7 @@ export const AdminFinancePage = () => {
     return rollingDays.map((date) => {
       const dateKey = formatInputDate(date);
       const total = enrichedPayments
-        .filter((payment) => Boolean(payment.paid_at) && payment.financeDate)
+        .filter((payment) => isPaidTransaction(payment) && payment.financeDate)
         .filter(
           (payment) => formatInputDate(new Date(payment.financeDate!)) === dateKey,
         )
@@ -248,7 +249,7 @@ export const AdminFinancePage = () => {
   const selectedMember = members.find((member) => member.id === selectedMemberId) ?? null;
 
   const memberSummary = useMemo(() => {
-    const activePayments = memberTransactions.filter((payment) => Boolean(payment.paid_at));
+    const activePayments = memberTransactions.filter(isPaidTransaction);
     const total = activePayments.reduce((sum, payment) => sum + payment.amount, 0);
     return { total, active: activePayments.length, count: memberTransactions.length };
   }, [memberTransactions]);
@@ -772,7 +773,7 @@ export const AdminFinancePage = () => {
                       <div className="finance-table-amount">
                         <strong>{currency.format(payment.amount)}</strong>
                         <small>
-                          {payment.paid_at
+                          {isPaidTransaction(payment)
                             ? payment.status === 'aktif'
                               ? 'Pembayaran berhasil'
                               : 'Sudah dibayar — masa aktif berakhir'

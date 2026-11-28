@@ -101,8 +101,9 @@ fi
 # 4. Clear cache Laravel (belum build, tapi aman dilakukan lebih awal)
 # ---------------------------------------------------------------------------
 step "Membersihkan cache Laravel"
-php artisan view:clear
-php artisan optimize:clear
+# artisan ada di backend/, bukan di root repo. Tanpa cd ini, perintah gagal
+# dengan "Could not open input file: artisan" dan cache view tidak terhapus.
+( cd backend && php artisan view:clear && php artisan optimize:clear )
 ok "Cache dibersihkan"
 
 if [ "$DO_PULL_ONLY" = "1" ]; then
