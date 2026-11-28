@@ -66,7 +66,12 @@ const buildCsvContent = (
 };
 
 const getFinanceDate = (payment: Membership) =>
-  payment.created_at ?? payment.tanggal_mulai ?? payment.tanggal_berakhir ?? null;
+  payment.paid_at ??
+  payment.verified_at ??
+  payment.created_at ??
+  payment.tanggal_mulai ??
+  payment.tanggal_berakhir ??
+  null;
 
 const isInCustomRange = (
   dateValue: string | null,
