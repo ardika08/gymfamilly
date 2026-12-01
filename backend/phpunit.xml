@@ -19,6 +19,8 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <env name="APP_KEY" value="base64:2fl+KtvSMfls7cQ4Zd+/Ni9RNMkfG8zXZy28TnTos3w="/>
+        <env name="GYM_ADMIN_PASSWORD" value="GYM_ADMIN_PASSWORD-test-value"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>

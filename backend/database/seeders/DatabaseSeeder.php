@@ -32,7 +32,7 @@ class DatabaseSeeder extends Seeder
             ['email' => 'admin@gymfamilly.id'],
             [
                 'nama' => 'Admin Gym Familly',
-                'password' => Hash::make(env('ADMIN_DEFAULT_PASSWORD', 'GymFam!2026#Secure')),
+                'password' => Hash::make(env('GYM_ADMIN_PASSWORD', 'GymFam!2026#Secure')),
                 'role' => 'admin',
                 'whatsapp' => '081234567890',
                 'account_status' => 'aktif',
