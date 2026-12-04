@@ -13,7 +13,13 @@ class WebhookController extends Controller
     {
         $secret = config('services.starsender.webhook_secret');
 
-        if ($secret && $request->header('X-Webhook-Secret') !== $secret) {
+        if (! is_string($secret) || trim($secret) === '') {
+            return ApiResponse::error('Not found.', 404);
+        }
+
+        $providedSecret = $request->header('X-Webhook-Secret');
+
+        if (! is_string($providedSecret) || ! hash_equals($secret, $providedSecret)) {
             return ApiResponse::error('Unauthorized.', 401);
         }
 
